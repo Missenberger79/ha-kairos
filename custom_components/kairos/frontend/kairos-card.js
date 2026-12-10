@@ -5,7 +5,7 @@
  */
 
 const DOMAIN              = "kairos";
-const CARD_VERSION        = "2.13.16";
+const CARD_VERSION        = "2.13.17";
 const MIN_BACKEND_VERSION = "2.0.8";
 const WS = {
   GET_SCHEDULES:    `${DOMAIN}/get_schedules`,
@@ -2865,6 +2865,6 @@ if (!customElements.get("kairos-card")) {
   });
 }
 
-console.info("%c Kairos Card %c v2.13.16 ",
+console.info("%c Kairos Card %c v2.13.17 ",
   "background:#1a73e8;color:#fff;padding:2px 6px;border-radius:4px 0 0 4px",
   "background:#444;color:#fff;padding:2px 6px;border-radius:0 4px 4px 0");
