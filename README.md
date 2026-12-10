@@ -164,4 +164,10 @@ pytest -v
 
 Zusätzlich prüfen GitHub Actions die Integration mit `hassfest` (offizielle Prüfung von Home Assistant) und der HACS-Validierung.
 
+## Lizenz
+
+[MIT](LICENSE)
+
+## Quality Scale
+
 Der Stand gegenüber der [Integration Quality Scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) steht in [`quality_scale.yaml`](custom_components/kairos/quality_scale.yaml).
