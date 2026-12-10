@@ -2,6 +2,7 @@
   "domain": "kairos",
   "name": "Kairos",
   "after_dependencies": ["frontend", "sun"],
+  "categories": ["helpers"],
   "codeowners": ["@Missenberger79"],
   "config_flow": true,
   "dependencies": ["http", "websocket_api"],
