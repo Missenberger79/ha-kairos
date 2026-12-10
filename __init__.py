@@ -8,9 +8,10 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN
+from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
 from .data import KairosConfigEntry, KairosData
 from .scheduler import KairosScheduler
 from .store import ScheduleStore
@@ -78,3 +79,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: KairosConfigEntry) -> b
     """Integration entladen (Aufräumen erledigen die async_on_unload-Callbacks)."""
     _LOGGER.info("Kairos Integration entladen")
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: KairosConfigEntry) -> None:
+    """Integration gelöscht: gespeicherte Zeitprogramme entfernen.
+
+    Wird nur beim Löschen aufgerufen, nicht beim Neuladen oder Neustart.
+    """
+    await Store(hass, STORAGE_VERSION, STORAGE_KEY).async_remove()
+    _LOGGER.info("Kairos gelöscht – gespeicherte Zeitprogramme entfernt")
