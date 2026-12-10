@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kairos einrichten",
+        "description": "Kairos ergänzt Zeitprogramme für Licht, Rollläden, Heizung und mehr. Es gibt nichts einzustellen – einfach auf „Absenden“ klicken."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Kairos ist bereits eingerichtet. Es ist nur eine Instanz möglich."
+    }
+  }
+}

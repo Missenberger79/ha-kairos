@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Kairos",
+        "description": "Kairos adds time-based schedules for lights, covers, climate and more. There is nothing to configure – press Submit to continue."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Kairos is already configured. Only a single instance is allowed."
+    }
+  }
+}
