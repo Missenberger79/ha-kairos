@@ -8,7 +8,9 @@ rules:
   appropriate-polling:
     status: exempt
     comment: Kein Polling.
-  brands: todo
+  brands:
+    status: done
+    comment: Lokale Brand-Bilder in brand/ (ab Home Assistant 2026.3).
   common-modules: done
   config-flow-test-coverage: done
   config-flow: done
