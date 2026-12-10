@@ -189,6 +189,107 @@ function fmtActionLabel(svc, data) {
   }[svc]) || svc;
 }
 
+// ─── Shared Bedingungs-Badges ────────────────────
+function condBadgesHTML(conditions, hass, events_) {
+  if (!conditions?.length) return "";
+  return `<div class="zcond-badges">${conditions.map(c => {
+        if (c.cond_type === "daterange") {
+          // Auswerten ob heute im Zeitraum liegt
+          const events = events_ || [];
+          const resolveDate = (name) => {
+            if (!name) return null;
+            const ev = events.find(e => e.name === name);
+            if (ev?.date) return ev.date; // "MM-DD" oder "YYYY-MM-DD"
+            // Custom-Datum direkt
+            return name;
+          };
+          const toMMDD = (raw) => {
+            if (!raw) return null;
+            // Format: "MM-DD" oder "YYYY-MM-DD"
+            const parts = raw.split("-");
+            if (parts.length === 2) return raw; // MM-DD
+            if (parts.length === 3) return `${parts[1]}-${parts[2]}`; // YYYY-MM-DD → MM-DD
+            return null;
+          };
+          const now = new Date();
+          const todayMMDD = `${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+          const fromMMDD = toMMDD(resolveDate(c.date_from));
+          const toMMDD2  = toMMDD(resolveDate(c.date_to));
+          let met = null;
+          if (fromMMDD && toMMDD2) {
+            if (fromMMDD <= toMMDD2) {
+              met = todayMMDD >= fromMMDD && todayMMDD <= toMMDD2;
+            } else {
+              // Über Jahreswechsel
+              met = todayMMDD >= fromMMDD || todayMMDD <= toMMDD2;
+            }
+          }
+          const col = met===null?"#888":met?"#3B6D11":"#A32D2D";
+          // Label mit Datum in Klammer
+          const fmtLabel = (name) => {
+            if (!name) return "?";
+            const ev = events.find(e => e.name === name);
+            if (ev?.date) {
+              const mmdd = toMMDD(ev.date);
+              if (mmdd) {
+                const [mm,dd] = mmdd.split("-");
+                return `${name} (${dd}.${mm}.)`;
+              }
+            }
+            return name;
+          };
+          return `<span class="zcond-badge" style="border-color:${col};color:${col}">📅 ${fmtLabel(c.date_from)} – ${fmtLabel(c.date_to)}</span>`;
+        }
+        if (c.cond_type === "astro") {
+          const sun = hass?.states?.["sun.sun"];
+          const sunUp = sun?.state === "above_horizon";
+          const met = c.astro_rel==="after"?(c.astro_event==="sunset"?!sunUp:sunUp):(c.astro_event==="sunset"?sunUp:!sunUp);
+          const col = met?"#3B6D11":"#A32D2D";
+          const ev  = c.astro_event==="sunrise"?"Aufgang":"Untergang";
+          const rel = c.astro_rel==="after"?"nach":"vor";
+          const off = c.astro_offset?(c.astro_offset>0?"+":"")+c.astro_offset+"min":"";
+          return '<span class="zcond-badge" style="border-color:'+col+';color:'+col+'">'+rel+' '+ev+off+'</span>';
+        }
+        if (c.cond_type === "sun") {
+          const sun = hass?.states?.["sun.sun"];
+          const attr = c.sun_attr||"above_horizon";
+          let cur = null;
+          if (sun) { cur = attr==="above_horizon"?(sun.state==="above_horizon"?1:0):attr==="rising"?(sun.attributes.rising?1:0):(sun.attributes[attr]??null); }
+          let met = null;
+          if (cur !== null) {
+            const v = parseFloat(c.value)??1, op = c.operator||"=";
+            met = (attr==="above_horizon"||attr==="rising") ? cur===v : (op===">"?cur>v:op==="<"?cur<v:op===">="?cur>=v:op==="<="?cur<=v:cur===v);
+          }
+          const col = met===null?"#888":met?"#3B6D11":"#A32D2D";
+          const attrLabel = attr==="above_horizon"?"Horizont":attr==="elevation"?"Elevation":attr==="azimuth"?"Azimuth":"Aufgehend";
+          return '<span class="zcond-badge" style="border-color:'+col+';color:'+col+'">☀ '+attrLabel+'</span>';
+        }
+        if (c.cond_type === "state") {
+          const cst = c.sensor_id ? hass?.states?.[c.sensor_id] : null;
+          const met = cst ? (c.state_val==="on" ? ["on","true","home","open"].includes(cst.state) : !["on","true","home","open"].includes(cst.state)) : null;
+          const col = met===null?"#888":met?"#3B6D11":"#A32D2D";
+          const nm  = cst?.attributes?.friendly_name||c.sensor_id?.split(".")?.[1]||"?";
+          return '<span class="zcond-badge" style="border-color:'+col+';color:'+col+'">'+nm+' '+(c.state_val||"on")+'</span>';
+        }
+        const cst = hass?.states[c.sensor_id];
+        const cur = cst ? parseFloat(cst.state) : null;
+        let met = null;
+        if (cur !== null && !isNaN(cur)) {
+          if (c.operator===">")  met=cur>c.value;
+          if (c.operator==="<")  met=cur<c.value;
+          if (c.operator===">=") met=cur>=c.value;
+          if (c.operator==="<=") met=cur<=c.value;
+          if (c.operator==="=")  met=cur===c.value;
+        }
+        const col = met===null?"#888":met?"#3B6D11":"#A32D2D";
+        const nm  = cst?.attributes?.friendly_name||c.sensor_id.split(".")[1]||c.sensor_id;
+        const cmpLabel = c.compare_entity ? (hass?.states[c.compare_entity]?.attributes?.friendly_name||c.compare_entity.split(".")[1]) : c.value;
+        return `<span class="zcond-badge" style="border-color:${col};color:${col}"
+          data-cond="${encodeURIComponent(JSON.stringify(c))}"
+          title="${c.sensor_id}: ${cur??'?'}">${nm} ${c.operator} ${cmpLabel}</span>`;
+}).join("")}</div>`;
+}
+
 // ─── Shared Zeit-HTML ────────────────────────────
 // Feste Breite, Haupt- und Unterzeile immer reserviert → bündige Ausrichtung
 function timeHTML(s, hass) {
@@ -693,103 +794,7 @@ class KairosCard extends HTMLElement {
     const disabledUntil = s.disabled_until
       ? `⏸ Deaktiviert bis einschließlich ${new Date(s.disabled_until+"T00:00:00").toLocaleDateString((this._hass?.language||"de-DE"),{day:"2-digit",month:"2-digit",year:"numeric"})}`
       : "";
-    const condBadges = s.conditions?.length ? `
-      <div class="zcond-badges">${s.conditions.map(c => {
-        if (c.cond_type === "daterange") {
-          // Auswerten ob heute im Zeitraum liegt
-          const events = this._kairos_events || [];
-          const resolveDate = (name) => {
-            if (!name) return null;
-            const ev = events.find(e => e.name === name);
-            if (ev?.date) return ev.date; // "MM-DD" oder "YYYY-MM-DD"
-            // Custom-Datum direkt
-            return name;
-          };
-          const toMMDD = (raw) => {
-            if (!raw) return null;
-            // Format: "MM-DD" oder "YYYY-MM-DD"
-            const parts = raw.split("-");
-            if (parts.length === 2) return raw; // MM-DD
-            if (parts.length === 3) return `${parts[1]}-${parts[2]}`; // YYYY-MM-DD → MM-DD
-            return null;
-          };
-          const now = new Date();
-          const todayMMDD = `${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
-          const fromMMDD = toMMDD(resolveDate(c.date_from));
-          const toMMDD2  = toMMDD(resolveDate(c.date_to));
-          let met = null;
-          if (fromMMDD && toMMDD2) {
-            if (fromMMDD <= toMMDD2) {
-              met = todayMMDD >= fromMMDD && todayMMDD <= toMMDD2;
-            } else {
-              // Über Jahreswechsel
-              met = todayMMDD >= fromMMDD || todayMMDD <= toMMDD2;
-            }
-          }
-          const col = met===null?"#888":met?"#3B6D11":"#A32D2D";
-          // Label mit Datum in Klammer
-          const fmtLabel = (name) => {
-            if (!name) return "?";
-            const ev = events.find(e => e.name === name);
-            if (ev?.date) {
-              const mmdd = toMMDD(ev.date);
-              if (mmdd) {
-                const [mm,dd] = mmdd.split("-");
-                return `${name} (${dd}.${mm}.)`;
-              }
-            }
-            return name;
-          };
-          return `<span class="zcond-badge" style="border-color:${col};color:${col}">📅 ${fmtLabel(c.date_from)} – ${fmtLabel(c.date_to)}</span>`;
-        }
-        if (c.cond_type === "astro") {
-          const sun = this._hass?.states?.["sun.sun"];
-          const sunUp = sun?.state === "above_horizon";
-          const met = c.astro_rel==="after"?(c.astro_event==="sunset"?!sunUp:sunUp):(c.astro_event==="sunset"?sunUp:!sunUp);
-          const col = met?"#3B6D11":"#A32D2D";
-          const ev  = c.astro_event==="sunrise"?"Aufgang":"Untergang";
-          const rel = c.astro_rel==="after"?"nach":"vor";
-          const off = c.astro_offset?(c.astro_offset>0?"+":"")+c.astro_offset+"min":"";
-          return '<span class="zcond-badge" style="border-color:'+col+';color:'+col+'">'+rel+' '+ev+off+'</span>';
-        }
-        if (c.cond_type === "sun") {
-          const sun = this._hass?.states?.["sun.sun"];
-          const attr = c.sun_attr||"above_horizon";
-          let cur = null;
-          if (sun) { cur = attr==="above_horizon"?(sun.state==="above_horizon"?1:0):attr==="rising"?(sun.attributes.rising?1:0):(sun.attributes[attr]??null); }
-          let met = null;
-          if (cur !== null) {
-            const v = parseFloat(c.value)??1, op = c.operator||"=";
-            met = (attr==="above_horizon"||attr==="rising") ? cur===v : (op===">"?cur>v:op==="<"?cur<v:op===">="?cur>=v:op==="<="?cur<=v:cur===v);
-          }
-          const col = met===null?"#888":met?"#3B6D11":"#A32D2D";
-          const attrLabel = attr==="above_horizon"?"Horizont":attr==="elevation"?"Elevation":attr==="azimuth"?"Azimuth":"Aufgehend";
-          return '<span class="zcond-badge" style="border-color:'+col+';color:'+col+'">☀ '+attrLabel+'</span>';
-        }
-        if (c.cond_type === "state") {
-          const cst = c.sensor_id ? this._hass?.states?.[c.sensor_id] : null;
-          const met = cst ? (c.state_val==="on" ? ["on","true","home","open"].includes(cst.state) : !["on","true","home","open"].includes(cst.state)) : null;
-          const col = met===null?"#888":met?"#3B6D11":"#A32D2D";
-          const nm  = cst?.attributes?.friendly_name||c.sensor_id?.split(".")?.[1]||"?";
-          return '<span class="zcond-badge" style="border-color:'+col+';color:'+col+'">'+nm+' '+(c.state_val||"on")+'</span>';
-        }
-        const cst = this._hass?.states[c.sensor_id];
-        const cur = cst ? parseFloat(cst.state) : null;
-        let met = null;
-        if (cur !== null && !isNaN(cur)) {
-          if (c.operator===">")  met=cur>c.value;
-          if (c.operator==="<")  met=cur<c.value;
-          if (c.operator===">=") met=cur>=c.value;
-          if (c.operator==="<=") met=cur<=c.value;
-          if (c.operator==="=")  met=cur===c.value;
-        }
-        const col = met===null?"#888":met?"#3B6D11":"#A32D2D";
-        const nm  = cst?.attributes?.friendly_name||c.sensor_id.split(".")[1]||c.sensor_id;
-        const cmpLabel = c.compare_entity ? (this._hass?.states[c.compare_entity]?.attributes?.friendly_name||c.compare_entity.split(".")[1]) : c.value;
-        return `<span class="zcond-badge" style="border-color:${col};color:${col}"
-          data-cond="${encodeURIComponent(JSON.stringify(c))}"
-          title="${c.sensor_id}: ${cur??'?'}">${nm} ${c.operator} ${cmpLabel}</span>`;
-      }).join("")}</div>` : "";
+    const condBadges = condBadgesHTML(s.conditions, this._hass, this._kairos_events);
 
     return `<div class="zrow ${s.enabled?"":"disabled"}">
       ${timeHTML(s, this._hass).replace('<div class="ztime"', `<div class="ztime${isBlocked?" blocked":""}"`) }
@@ -935,11 +940,21 @@ class KairosCard extends HTMLElement {
       for (const s of this._schedules) {
         try {
           const st = s.schedule_time||{}, act = s.action||{};
+          const tp = (p) => p ? {time_type:p.time_type||"fixed", time:p.time??null, astro_event:p.astro_event??null, astro_offset:p.astro_offset??0} : null;
+          const schedTime = {time_type:st.time_type||"fixed",time:st.time||"08:00",astro_event:st.astro_event||"sunrise",astro_offset:st.astro_offset??0};
+          if (st.time_type === "window") {
+            schedTime.window_start = tp(st.window_start);
+            schedTime.window_end   = tp(st.window_end);
+          }
           await this._hass.callWS({
             type:WS.CREATE_SCHEDULE, name:s.name,
             entity_id:newEnt, entity_type:newType,
             enabled:s.enabled, weekdays:s.weekdays||[],
-            schedule_time:{time_type:st.time_type||"fixed",time:st.time||"08:00",astro_event:st.astro_event||"sunrise",astro_offset:st.astro_offset??0},
+            comment:s.comment||"",
+            disabled_until:s.disabled_until??null,
+            block_sensor:s.block_sensor??null,
+            block_state:s.block_state||"on",
+            schedule_time:schedTime,
             action:{service:act.service?act.service.replace(/^[^.]+/,newType):`${newType}.turn_on`,entity_id:newEnt,service_data:act.service_data||{}},
             conditions:(s.conditions||[]).map(c=>({
               cond_type: c.cond_type||"sensor",
@@ -947,6 +962,9 @@ class KairosCard extends HTMLElement {
               sensor_id: c.sensor_id||"",
               operator:  c.operator||">",
               value:     c.value??0,
+              compare_entity: c.compare_entity??null,
+              date_from: c.date_from||"",
+              date_to:   c.date_to||"",
               state_val: c.state_val||"on",
               astro_event:  c.astro_event||"sunrise",
               astro_rel:    c.astro_rel||"before",
@@ -2592,6 +2610,13 @@ class KairosOverviewCard extends HTMLElement {
         schedules = schedules.filter(s => types.includes(s.entity_type));
       }
       this._schedules = schedules;
+      // Events für die Anzeige von Datumsbedingungen (einmalig laden)
+      if (!this._kairos_events) {
+        try {
+          const evRes = await this._hass.callWS({ type: WS.GET_EVENTS });
+          this._kairos_events = evRes?.events || [];
+        } catch(e) { this._kairos_events = []; }
+      }
       this._render();
     } catch(e){console.error("[Kairos Übersicht]",e);}
   }
@@ -2673,6 +2698,7 @@ class KairosOverviewCard extends HTMLElement {
                 <div class="zov-name">${s.name}</div>
                 <div class="zov-sub">${fmtActionLabel(s.action?.service,s.action?.service_data)}</div>
                 <div class="zpills">${pills}</div>
+                ${condBadgesHTML(s.conditions,this._hass,this._kairos_events)}
               </div>
               <label class="ztgl lg" title="${s.enabled?"Deaktivieren":"Aktivieren"}">
                 <input type="checkbox" ${s.enabled?"checked":""} data-action="toggle" data-id="${s.id}">
@@ -2722,6 +2748,7 @@ class KairosOverviewCard extends HTMLElement {
               <div class="zflat-name">${s.name}</div>
               <div class="zflat-ent">${eName}${showEnt?` · ${s.entity_id}`:""}</div>
               <div class="zpills">${pills}</div>
+              ${condBadgesHTML(s.conditions,this._hass,this._kairos_events)}
             </div>
             <label class="ztgl lg">
               <input type="checkbox" ${s.enabled?"checked":""} data-action="toggle" data-id="${s.id}">
