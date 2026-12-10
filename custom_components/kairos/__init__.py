@@ -13,6 +13,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
 from .data import KairosConfigEntry, KairosData
+from .card import async_register_card
 from .scheduler import KairosScheduler
 from .store import ScheduleStore
 from .websocket_api import async_setup_ws
@@ -47,6 +48,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # WS-Kommandos gehören in async_setup (nicht in setup_entry),
     # sonst werden sie bei jedem Reload erneut registriert.
     async_setup_ws(hass)
+
+    # Dashboard-Karte mitliefern (kein manueller Ressourcen-Eintrag nötig)
+    await async_register_card(hass)
     return True
 
 

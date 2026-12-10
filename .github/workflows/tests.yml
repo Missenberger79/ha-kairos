@@ -31,7 +31,5 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements_test.txt
 
-      # Pfad "tests" angeben: dann findet pytest tests/pytest.ini und
-      # nimmt tests/ als rootdir (siehe Kommentar dort).
       - name: Tests ausführen
-        run: pytest -v tests
+        run: pytest -v

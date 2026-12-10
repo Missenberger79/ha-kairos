@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/dark_logo@2x.png">
-  <img alt="Kairos" src="brand/logo@2x.png" height="96">
+  <source media="(prefers-color-scheme: dark)" srcset="custom_components/kairos/brand/dark_logo@2x.png">
+  <img alt="Kairos" src="custom_components/kairos/brand/logo@2x.png" height="96">
 </picture>
 
 **Zeitprogramme für Home Assistant – zur richtigen Zeit, unter den richtigen Bedingungen.**
@@ -33,15 +33,24 @@ Kairos schaltet Licht, Rollläden, Schalter, Heizung, Szenen und Mediaplayer nac
 
 ## Voraussetzungen
 
-- Home Assistant **2024.4** oder neuer
+- Home Assistant **2024.7** oder neuer
 - Für das Kairos-Icon in der Integrationsliste: Home Assistant **2026.3** oder neuer. Ältere Versionen zeigen ein Platzhalter-Icon, alles andere funktioniert.
 - Für Astro-Zeiten muss in Home Assistant ein Standort eingestellt sein (*Einstellungen → System → Allgemein*).
 
 ## Installation
 
-Kairos ist noch nicht über HACS erhältlich. Die Installation erfolgt von Hand.
+Die Dashboard-Karte ist in der Integration enthalten und wird automatisch geladen. Ein Eintrag unter *Dashboards → Ressourcen* ist nicht nötig.
 
-1. **Integration kopieren.** Den Inhalt dieses Repositorys nach `config/custom_components/kairos/` kopieren, sodass dort u. a. `manifest.json` und `__init__.py` liegen:
+### Über HACS (empfohlen)
+
+1. HACS öffnen → ⋮ → *Benutzerdefinierte Repositories*.
+2. Repository `https://github.com/Missenberger79/ha-kairos` mit Typ *Integration* hinzufügen.
+3. **Kairos** in HACS suchen und herunterladen.
+4. Home Assistant neu starten.
+
+### Von Hand
+
+1. Den Ordner `custom_components/kairos/` aus diesem Repository nach `config/custom_components/kairos/` kopieren:
    ```
    config/
    └── custom_components/
@@ -49,15 +58,14 @@ Kairos ist noch nicht über HACS erhältlich. Die Installation erfolgt von Hand.
            ├── __init__.py
            ├── manifest.json
            ├── brand/
+           ├── frontend/
            └── …
    ```
-2. **Karte bereitstellen.** `kairos-card.js` zusätzlich nach `config/www/kairos/kairos-card.js` kopieren.
-3. **Home Assistant neu starten.**
-4. **Karte als Ressource eintragen.** *Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen*:
-   - URL: `/local/kairos/kairos-card.js`
-   - Typ: *JavaScript-Modul*
+2. Home Assistant neu starten.
 
-   Der Menüpunkt *Ressourcen* erscheint nur, wenn in deinem Benutzerprofil der *Erweiterte Modus* aktiviert ist.
+### Umstieg von einer älteren Installation
+
+Frühere Versionen mussten die Karte von Hand als Ressource `/local/kairos/kairos-card.js` eintragen. Diesen Eintrag unter *Einstellungen → Dashboards → ⋮ → Ressourcen* löschen und die alte Datei aus `config/www/kairos/` entfernen. Sonst lädt der Browser die alte Karte statt der aktuellen.
 
 ## Einrichtung
 
@@ -129,7 +137,7 @@ actions:
       custom_components.kairos: debug
   ```
 - **Karte bleibt leer:** Meist ist die Integration nicht eingerichtet oder konnte nicht starten (die Browser-Konsole meldet dann `not_loaded`). Unter *Einstellungen → System → Protokolle* nach `kairos` suchen.
-- **Karte fehlt in der Auswahl:** Ressource prüfen (Installation, Schritt 4) und den Browser-Cache leeren.
+- **Karte fehlt in der Auswahl:** Prüfen, ob Kairos eingerichtet ist, und den Browser-Cache leeren bzw. die Companion-App neu laden. Bei älteren Installationen auch den Abschnitt *Umstieg* oben beachten.
 
 ## Bekannte Einschränkungen
 
@@ -141,10 +149,9 @@ actions:
 
 1. Kairos-Karten aus allen Dashboards entfernen.
 2. *Einstellungen → Geräte & Dienste → Kairos → ⋮ → Löschen*. **Dabei werden alle Zeitprogramme gelöscht.** Wer sie behalten will, lädt vorher die Diagnose herunter.
-3. *Einstellungen → Dashboards → ⋮ → Ressourcen*: `/local/kairos/kairos-card.js` löschen.
-4. Falls vorhanden, den Abschnitt `kairos:` aus der `configuration.yaml` entfernen.
-5. Die Ordner `config/custom_components/kairos/` und `config/www/kairos/` löschen.
-6. Home Assistant neu starten.
+3. Falls vorhanden, den Abschnitt `kairos:` aus der `configuration.yaml` entfernen.
+4. Über HACS installiert: in HACS bei Kairos ⋮ → *Entfernen*. Von Hand installiert: den Ordner `config/custom_components/kairos/` löschen.
+5. Home Assistant neu starten.
 
 ## Entwicklung
 
@@ -152,7 +159,9 @@ Die Tests laufen bei jedem Push über GitHub Actions. Lokal (Linux oder WSL, Pyt
 
 ```bash
 pip install -r requirements_test.txt
-pytest -v tests
+pytest -v
 ```
 
-Der Stand gegenüber der [Integration Quality Scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) steht in [`quality_scale.yaml`](quality_scale.yaml).
+Zusätzlich prüfen GitHub Actions die Integration mit `hassfest` (offizielle Prüfung von Home Assistant) und der HACS-Validierung.
+
+Der Stand gegenüber der [Integration Quality Scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) steht in [`quality_scale.yaml`](custom_components/kairos/quality_scale.yaml).

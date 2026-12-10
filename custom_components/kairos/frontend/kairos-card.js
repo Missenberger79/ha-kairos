@@ -2817,21 +2817,26 @@ class KairosOverviewCard extends HTMLElement {
 }
 
 // ─── Registrierung ────────────────────────────────
-customElements.define("kairos-card",          KairosCard);
-customElements.define("kairos-card-editor",   KairosCardEditor);
-customElements.define("kairos-overview-card", KairosOverviewCard);
+// Die Integration lädt die Karte selbst. Ist sie zusätzlich noch als
+// Dashboard-Ressource eingetragen (ältere Installationen), wird sie zweimal
+// geladen – dann nur beim ersten Mal registrieren statt einen Fehler zu werfen.
+if (!customElements.get("kairos-card")) {
+  customElements.define("kairos-card",          KairosCard);
+  customElements.define("kairos-card-editor",   KairosCardEditor);
+  customElements.define("kairos-overview-card", KairosOverviewCard);
 
-window.customCards = window.customCards || [];
-window.customCards.push({
-  type:"kairos-card", name:"Kairos",
-  description:"Zeitprogramme für Licht, Jalousien, Schalter und mehr",
-  configElement:"kairos-card-editor", preview:false,
-});
-window.customCards.push({
-  type:"kairos-overview-card", name:"Kairos Übersicht",
-  description:"Alle Zeitprogramme nach Uhrzeit sortiert – gruppiert oder flach",
-  preview:false,
-});
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type:"kairos-card", name:"Kairos",
+    description:"Zeitprogramme für Licht, Jalousien, Schalter und mehr",
+    configElement:"kairos-card-editor", preview:false,
+  });
+  window.customCards.push({
+    type:"kairos-overview-card", name:"Kairos Übersicht",
+    description:"Alle Zeitprogramme nach Uhrzeit sortiert – gruppiert oder flach",
+    preview:false,
+  });
+}
 
 console.info("%c Kairos Card %c v2.13.16 ",
   "background:#1a73e8;color:#fff;padding:2px 6px;border-radius:4px 0 0 4px",

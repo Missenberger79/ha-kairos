@@ -1,10 +1,10 @@
 {
   "domain": "kairos",
   "name": "Kairos",
-  "after_dependencies": ["sun"],
+  "after_dependencies": ["frontend", "sun"],
   "codeowners": ["@Missenberger79"],
   "config_flow": true,
-  "dependencies": ["websocket_api"],
+  "dependencies": ["http", "websocket_api"],
   "documentation": "https://github.com/Missenberger79/ha-kairos",
   "integration_type": "service",
   "iot_class": "calculated",
